@@ -221,6 +221,8 @@ __marimo__/
 
 # Recorded videos
 /videos
+/output/
+/test_input/
 
 # ROS 2 build
 build/

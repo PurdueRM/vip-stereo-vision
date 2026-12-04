@@ -1,36 +1,27 @@
-from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument
-from launch.substitutions import LaunchConfiguration
+from launch import LaunchDescription 
+from launch.actions import DeclareLaunchArgument 
+from launch.substitutions import LaunchConfiguration 
 from launch_ros.actions import Node
-
 
 def generate_launch_description():
 
     left_video = LaunchConfiguration('left_video')
     right_video = LaunchConfiguration('right_video')
-    fps = LaunchConfiguration('fps')
-    loop = LaunchConfiguration('loop')
+    playback_fps = LaunchConfiguration('playback_fps')
+    buffer_size = LaunchConfiguration('buffer_size')
     start_frame = LaunchConfiguration('start_frame')
-
-    replay_input = Node(
-        package='stereo_pipeline',
-        executable='replay_video_file_input_node',
-        name='replay_video_file_input_node',
-        output='screen',
-        parameters=[{
-            'left_video_path': left_video,
-            'right_video_path': right_video,
-            'playback_speed': LaunchConfiguration('playback_speed'),
-            'buffer_size': LaunchConfiguration('buffer_size'),
-            'start_frame': LaunchConfiguration('start_frame'),
-        }],
-    )
 
     stereo_vision = Node(
         package='stereo_pipeline',
         executable='stereo_vision_node',
         name='stereo_vision_node',
         output='screen',
+        parameters=[{
+            'left_topic': '/stereo/left/image_raw',
+            'right_topic': '/stereo/right/image_raw',
+            'heatmap_topic': '/stereo/heatmap',
+            'disparity_topic': '/stereo/disparity',
+        }],
     )
 
     video_output = Node(
@@ -40,24 +31,29 @@ def generate_launch_description():
         output='screen',
     )
 
+    replay_input = Node(
+        package='stereo_pipeline',
+        executable='replay_video_file_input_node',
+        name='replay_video_file_input_node',
+        output='screen',
+        parameters=[{
+            'left_video_path': left_video,
+            'right_video_path': right_video,
+            'playback_fps': playback_fps,
+            'buffer_size': buffer_size,
+            'start_frame': start_frame,
+            'reliable_qos': True,
+        }],
+    )
+
     return LaunchDescription([
+        DeclareLaunchArgument('left_video'),
+        DeclareLaunchArgument('right_video'),
+        DeclareLaunchArgument('playback_fps', default_value='30.0'),
+        DeclareLaunchArgument('buffer_size', default_value='8'),
+        DeclareLaunchArgument('start_frame', default_value='0'),
 
-        DeclareLaunchArgument(
-            'playback_speed',
-            default_value='1.0'
-        ),
-
-        DeclareLaunchArgument(
-            'buffer_size',
-            default_value='4'
-        ),
-
-        DeclareLaunchArgument(
-            'start_frame',
-            default_value='0'
-        ),
-
-        replay_input,
         stereo_vision,
         video_output,
+        replay_input,
     ])
