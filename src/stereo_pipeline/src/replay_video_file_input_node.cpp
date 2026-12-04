@@ -826,18 +826,13 @@ void ReplayVideoFileInputNode::publish_next_pair()
 
             ++stats_.buffer_empty_events;
 
-            if (decoder_finished_ &&
-                !summary_printed_)
-            {
+            if (decoder_finished_ && !summary_printed_) {
                 summary_printed_ = true;
-
                 playback_timer_->cancel();
-
                 print_performance_summary();
+                RCLCPP_INFO(get_logger(), "End of stereo replay reached.");
 
-                RCLCPP_INFO(
-                    get_logger(),
-                    "End of stereo replay reached.");
+                rclcpp::shutdown();
             }
 
             return;

@@ -3,6 +3,10 @@ from launch.actions import DeclareLaunchArgument
 from launch.substitutions import LaunchConfiguration 
 from launch_ros.actions import Node
 
+from launch.actions import RegisterEventHandler, EmitEvent
+from launch.event_handlers import OnProcessExit
+from launch.events import Shutdown
+
 def generate_launch_description():
 
     left_video = LaunchConfiguration('left_video')
@@ -56,4 +60,15 @@ def generate_launch_description():
         stereo_vision,
         video_output,
         replay_input,
+
+        RegisterEventHandler(
+            OnProcessExit(
+                target_action=replay_input,
+                on_exit=[
+                    EmitEvent(event=Shutdown(
+                        reason='Stereo replay completed.'
+                    ))
+                ],
+            )
+        ),
     ])
