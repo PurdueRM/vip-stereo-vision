@@ -38,7 +38,7 @@ StereoVisionNode::StereoVisionNode()
         10,
         100,
         2,
-        cv::StereoSGBM::MODE_SGBM
+        cv::StereoSGBM::MODE_SGBM_3WAY
     );
 
     left_sub_.subscribe(this, left_topic);
@@ -105,64 +105,34 @@ void StereoVisionNode::image_callback(
 
         disparity_pub_->publish(*disparity_msg);
 
-        // Create valid disparity mask.
+        // ================== Generate Heatmap ==================
         cv::Mat valid_mask = disparity > 0.0f;
 
         if (cv::countNonZero(valid_mask) == 0)
         {
-            RCLCPP_WARN(get_logger(), "No valid disparity pixels.");
+            RCLCPP_WARN(get_logger(), "No valid disparity values found.");
             return;
         }
 
-        // Extract valid values.
-        cv::Mat valid_values;
-        disparity.copyTo(valid_values, valid_mask);
-
-        valid_values = valid_values.reshape(1, 1);
-        cv::sort(valid_values, valid_values, cv::SORT_ASCENDING);
-
-        // Percentile clipping.
-        const int count = valid_values.cols;
-
-        float min_value = valid_values.at<float>(
-            0, static_cast<int>(count * 0.05));
-
-        float max_value = valid_values.at<float>(
-            0, static_cast<int>(count * 0.95));
-
-        if (max_value <= min_value)
-            return;
-
-        // Normalize.
+        // Fixed normalization: SGBM range is 0–128 disparities.
         cv::Mat normalized;
-        disparity.convertTo(
-            normalized,
-            CV_8UC1,
-            255.0 / (max_value - min_value),
-            -min_value * 255.0 / (max_value - min_value)
-        );
+        disparity.convertTo(normalized, CV_8UC1, 255.0 / 128.0);
 
-        // Clamp values.
-        cv::threshold(normalized, normalized, 255, 255, cv::THRESH_TRUNC);
-        normalized.setTo(0, ~valid_mask);
-
-        // Reduce noise.
+        // Smooth the visualization while preserving invalid regions.
         cv::medianBlur(normalized, normalized, 5);
-
-        // Restore invalid pixels.
         normalized.setTo(0, ~valid_mask);
 
-        // Generate heatmap.
+        // Apply colormap.
         cv::Mat heatmap;
-        cv::applyColorMap(
-            normalized,
-            heatmap,
-            cv::COLORMAP_TURBO
-        );
+        cv::applyColorMap(normalized, heatmap, cv::COLORMAP_TURBO);
 
+        // Keep invalid pixels black.
+        heatmap.setTo(cv::Scalar(0, 0, 0), ~valid_mask);
+
+        // Publish heatmap.
         auto heatmap_msg = cv_bridge::CvImage(
             left->header,
-            "bgr8",
+            sensor_msgs::image_encodings::BGR8,
             heatmap
         ).toImageMsg();
 

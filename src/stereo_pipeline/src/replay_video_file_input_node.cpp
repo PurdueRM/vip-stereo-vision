@@ -598,7 +598,7 @@ void ReplayVideoFileInputNode::decoder_worker()
             cv::resize(
                 left_bgr,
                 pair.left,
-                cv::Size(1280, 800),
+                cv::Size(800, 500),
                 0,
                 0,
                 cv::INTER_AREA
@@ -607,7 +607,7 @@ void ReplayVideoFileInputNode::decoder_worker()
             cv::resize(
                 right_bgr,
                 pair.right,
-                cv::Size(1280, 800),
+                cv::Size(800, 500),
                 0,
                 0,
                 cv::INTER_AREA
